@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64">
+  <defs>
+    <path id="p" d="M0 0C7-7 8-18 0-29C-8-18-7-7 0 0Z"/>
+    <radialGradient id="g" r=".5">
+      <stop offset="0" stop-color="#ff3c3c" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ff3c3c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#000"/>
+  <circle cx="32" cy="32" r="31" fill="url(#g)"/>
+  <g transform="translate(32 32)">
+    <g fill="#2a7a39">
+      <use xlink:href="#p" transform="rotate(15) scale(1.05)"/><use xlink:href="#p" transform="rotate(75) scale(1.05)"/><use xlink:href="#p" transform="rotate(135) scale(1.05)"/>
+      <use xlink:href="#p" transform="rotate(195) scale(1.05)"/><use xlink:href="#p" transform="rotate(255) scale(1.05)"/><use xlink:href="#p" transform="rotate(315) scale(1.05)"/>
+    </g>
+    <g fill="#c8132a">
+      <use xlink:href="#p"/><use xlink:href="#p" transform="rotate(60)"/><use xlink:href="#p" transform="rotate(120)"/>
+      <use xlink:href="#p" transform="rotate(180)"/><use xlink:href="#p" transform="rotate(240)"/><use xlink:href="#p" transform="rotate(300)"/>
+    </g>
+    <g fill="#ff4d5a">
+      <use xlink:href="#p" transform="rotate(30) scale(.62)"/><use xlink:href="#p" transform="rotate(90) scale(.62)"/><use xlink:href="#p" transform="rotate(150) scale(.62)"/>
+      <use xlink:href="#p" transform="rotate(210) scale(.62)"/><use xlink:href="#p" transform="rotate(270) scale(.62)"/><use xlink:href="#p" transform="rotate(330) scale(.62)"/>
+    </g>
+    <g fill="#f0c84a">
+      <circle r="2.6"/><circle cx="4.2" cy="-1.5" r="1.9"/><circle cx="-4.2" cy="-1.5" r="1.9"/>
+      <circle cx="2.6" cy="3.6" r="1.9"/><circle cx="-2.6" cy="3.6" r="1.9"/><circle cy="-4.4" r="1.9"/>
+    </g>
+  </g>
+</svg>
