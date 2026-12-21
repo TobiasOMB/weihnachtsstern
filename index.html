@@ -49,7 +49,7 @@ let onT,seen,occ,TX=[],tb={x:0,y:0,w:1,h:1};
 let TF=0;const inTB=(x,y)=>x>tb.x&&x<tb.x+tb.w&&y>tb.y-ch&&y<tb.y+tb.h;
 const gC=(sh,x,y)=>TF&&inTB(x,y)?rgba([42,122,57],(1-.85*TF)*(.35+.65*sh)):GRN[(sh*GRN.length)|0];
 let stars=[],snow=[],motes=[],shoot=null,nextShoot=15,fr=0;
-/*https://tobiasomb.github.io/weihnachtsstern/
+/* https://tobiasomb.github.io/weihnachtsstern/ */
 /* Hochblätter: g0 äußere, g1 innere, g2 innerste, g3 grüne Blätter */
 const P=[];
 for(let k=0;k<5;k++)P.push({g:2,a:k*72+18,L:.34,w:.15,t0:8.8+k*.22,t1:12.4+k*.15});
