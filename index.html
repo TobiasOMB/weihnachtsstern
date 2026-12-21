@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frohe Weihnachten</title>
-<meta name="claude:search" content="Ein animierter Weihnachtsgruß auf schwarzem Grund: Aus ASCII-Zeichen wächst ein roter Weihnachtsstern von der Knospe bis zur vollen Blüte. Danach fliegen goldene Zeichen aus der Blüte und setzen sich zum Schriftzug 'Ich wünsche dir frohe Weihnachten' zusammen. Dazu funkeln ASCII-Sterne, Sternschnuppen ziehen vorbei und Schneeflocken fallen. Eine digitale Weihnachtskarte im Stil von ASCII-Art.">
+<title>Für dich</title>
+<meta name="claude:search" content="Ein animierter Gruß auf schwarzem Grund: Aus ASCII-Zeichen wächst aus verschneiten Hügeln ein roter Weihnachtsstern von der Knospe bis zur vollen Blüte, unter Mondsichel, Sternen und Schneefall. Danach fliegen goldene Zeichen aus der Blüte und setzen sich zu einem goldenen Weihnachtsgruß zusammen. Eine digitale Grußkarte im Stil von ASCII-Art.">
+<meta property="og:title" content="Für dich">
+<meta property="og:description" content="Ein kleiner Moment, nur für dich. Mach das Licht aus und schau bis zum Ende.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#000000">
@@ -42,8 +44,10 @@ const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.round(clamp(a,0,1)*12)/12
 const mkB=()=>({m:new Map(),add(c,g,x,y){let a=this.m.get(c);if(!a)this.m.set(c,a=[]);a.push(g,x,y)},flush(f){ctx.font=f;for(const[c,a]of this.m){if(!a.length)continue;ctx.fillStyle=c;for(let i=0;i<a.length;i+=3)ctx.fillText(a[i],a[i+1],a[i+2]);a.length=0}}});
 const BM=mkB(),BF=mkB(),BT=mkB();
 
-let W,H,dpr,fs,cw,ch,cols,rows,cx,cy,R,fsT,cwT,chT,nar=false;
+let W,H,dpr,fs,cw,ch,cols,rows,cx,cy,R,fsT,cwT,chT,nar=false,hh=40,trees=[],moon=[0,0];
 let onT,seen,occ,TX=[],tb={x:0,y:0,w:1,h:1};
+let TF=0;const inTB=(x,y)=>x>tb.x&&x<tb.x+tb.w&&y>tb.y-ch&&y<tb.y+tb.h;
+const gC=(sh,x,y)=>TF&&inTB(x,y)?rgba([42,122,57],(1-.85*TF)*(.35+.65*sh)):GRN[(sh*GRN.length)|0];
 let stars=[],snow=[],motes=[],shoot=null,nextShoot=15,fr=0;
 /*https://tobiasomb.github.io/weihnachtsstern/
 /* Hochblätter: g0 äußere, g1 innere, g2 innerste, g3 grüne Blätter */
@@ -64,11 +68,11 @@ function petals(t,idle){
     const leaf=p.g===3,bs=leaf?.4:.05;
     const ang=(-90+d*(bs+(1-bs)*o))*Math.PI/180+idle*Math.sin(t*.7+p.i)*.035;
     const bl=(leaf?.18:p.g===2?.26:p.g===1?.33:.38)*bud,bw=(leaf?.06:.11)*bud;
-    const deg=((ang*180/Math.PI)%180+180)%180;
     return{ca:Math.cos(ang),sa:Math.sin(ang),L:(bl+(p.L-bl)*eo(oo))*R,w:(bw+(p.w-bw)*eo(oo))*R,c:p.c,g:p.g,
-      rv:Math.min(1,.4+.8*(bud*.3+oo*.7)),mid:deg<22.5||deg>=157.5?'-':deg<67.5?'\\':deg<112.5?'|':'/',lx:Math.cos(ang+2.356)};
+      rv:Math.min(1,.4+.8*(bud*.3+oo*.7)),mid:midG(ang),lx:Math.cos(ang+2.356)};
   });
 }
+function midG(ang){const deg=((ang*180/Math.PI)%180+180)%180;return deg<22.5||deg>=157.5?'-':deg<67.5?'\\':deg<112.5?'|':'/'}
 
 function drawFlower(t,idle){
   if(t<3.6)return;
@@ -102,20 +106,81 @@ function drawFlower(t,idle){
     if(seen[idx]<fr-1)onT[idx]=t;seen[idx]=fr;occ[idx]=1;
     sh=clamp(sh,0,.999);
     if(t-onT[idx]<dec){BM.add(pal[pal.length-1],pick(DECO),x,y);continue}
+    if(idle&&pal===RED&&Math.sin(t*(.6+h*1.4)+h*300)>.9996){BM.add('#fff2f0','*',x,y);continue}
     BM.add(pal[(sh*pal.length)|0],gl||RAMP[1+((sh*9)|0)],x,y);
   }}
 }
 
-function drawStem(t){
+const groundY=x=>H-hh*(.55+.25*Math.sin(x/W*5+1)+.2*Math.sin(x/W*11+2));
+const stemX=s=>cx+Math.sin(s*2.6)*R*.12;
+function drawStem(t,idle){
   const g=eo(seg(t,1.4,4.2));if(g<=0)return;
-  const len=H+ch-cy,yS=H+ch-len*g;
+  const gy=groundY(cx),len=gy-cy,yS=gy-len*g,sw=Math.max(cw*3.2,R*.075);
   for(let r=Math.max(0,(yS/ch)|0);r<rows;r++){
-    const y=(r+.5)*ch;if(y<cy)continue;const s=(y-cy)/len;
-    const x=cx+Math.sin(s*2.6)*R*.12,sl=Math.cos(s*2.6)*2.6*R*.12/len;
-    const c=(x/cw)|0;if(c<0||c>=cols-1)continue;const idx=r*cols+c;if(occ[idx])continue;
+    const y=(r+.5)*ch;if(y<cy)continue;if(y>gy+ch)break;const s=(y-cy)/len;
+    const x=stemX(s),sl=Math.cos(s*2.6)*2.6*R*.12/len,wv=sw*(1+s*.4)/2*(g<1?Math.min(1,(y-yS)/(ch*6)+.3):1);
     const tip=g<1&&y-yS<ch*2.5;
-    BM.add(tip?GRN[4]:GRN[3],tip&&!reduce?pick(DECO):sl>.25?'\\':sl<-.25?'/':'|',(c+.5)*cw,y);
-    if(!occ[idx+1])BM.add(GRN[1],':',(c+1.5)*cw,y);
+    for(let c=Math.floor((x-wv)/cw);c<=Math.floor((x+wv)/cw);c++){
+      if(c<0||c>=cols)continue;const idx=r*cols+c;if(occ[idx])continue;
+      const f=clamp(((c+.5)*cw-x)/wv,-1,1),sh=clamp(.78-.5*Math.abs(f)-.22*f,0,.999),af=Math.abs(f);
+      const gl=tip&&!reduce?pick(DECO):af>.72?(f<0?'(':')'):af<.3?(sl>.25?'\\':sl<-.25?'/':'|'):(hash(idx)<.5?':':'!');
+      BM.add(gC(sh,(c+.5)*cw,y),gl,(c+.5)*cw,y);occ[idx]=1;
+    }
+  }
+  /* zwei Blätter am Stängel */
+  [[.42,-.45,3.4],[.66,-2.6,3.9]].forEach(([s,a,t0],i)=>{
+    const lg=eo(seg(t,t0,t0+2.2)),by=cy+s*len;if(lg<=0||by<yS)return;
+    drawLeaf(stemX(s),by,a+idle*.06*Math.sin(t*.8+i*2),R*.5*lg,R*.13*lg,i?.12:-.12);
+  });
+}
+function drawLeaf(bx,by,ang,L,w,cu){
+  if(L<cw)return;const ca=Math.cos(ang),sa=Math.sin(ang),e=L+w,mid=midG(ang),lx=Math.cos(ang+2.356);
+  const c0=Math.max(0,((bx-e)/cw)|0),c1=Math.min(cols-1,((bx+e)/cw)|0),r0=Math.max(0,((by-e)/ch)|0),r1=Math.min(rows-1,((by+e)/ch)|0);
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+    const idx=r*cols+c;if(occ[idx])continue;
+    const dx=(c+.5)*cw-bx,dy=(r+.5)*ch-by,u=dx*ca+dy*sa;if(u<=0||u>=L)continue;
+    const tt=u/L,av=Math.abs(-dx*sa+dy*ca-cu*L*tt*tt),wd=w*Math.pow(Math.sin(Math.PI*Math.pow(tt,.75)),.8);if(av>=wd)continue;
+    const d=av/wd;let sh=.25+.6*(1-d*d)+.12*lx,gl=null;
+    if(av<Math.max(cw*.5,w*.08)&&tt<.9){gl=mid;sh*=.6}
+    else{const q=(u-av*1.3)/(L*.16);if(q-Math.floor(q)<.14&&d<.85)sh*=.6}
+    sh=clamp(sh,0,.999);BM.add(gC(sh,(c+.5)*cw,(r+.5)*ch),gl||RAMP[1+((sh*9)|0)],(c+.5)*cw,(r+.5)*ch);occ[idx]=1;
+  }
+}
+
+function drawLand(t){
+  const f=seg(t,1.2,4.5);if(f<=0)return;
+  const top=Math.max(0,((H-hh*2.9)/ch)|0);
+  for(let r=top;r<rows;r++){const y=(r+.5)*ch;for(let c=0;c<cols;c++){
+    const idx=r*cols+c;if(occ[idx])continue;const x=(c+.5)*cw,gy=groundY(x),h=hash(idx+7);
+    if(y>=gy){occ[idx]=1;const dp=(y-gy)/hh;
+      if(y-gy<ch)BM.add(rgba([225,235,255],.6*f),h<.5?'~':'_',x,y);
+      else if(h<.55)BM.add(rgba([150,172,215],(.3-.12*dp)*f),h<.12?':':'.',x,y);
+      if(h>.985&&Math.sin(t*3+h*500)>.8)BM.add(rgba([255,255,255],.9*f),'*',x,y);
+      continue}
+    for(const tr of trees){
+      const dx=x-tr.x;if(Math.abs(dx)>tr.w)continue;const by=tr.by,tp=by-tr.h;if(y<tp||y>by)continue;
+      if(y>by-tr.h*.13){if(Math.abs(dx)<cw*.6){BM.add(rgba([110,70,40],.9*f),'|',x,y);occ[idx]=1;break}continue}
+      const rel=(y-tp)/(tr.h*.87),q=(rel*3)%1,hw=tr.w*(.3+.7*rel)*(.5+.5*q);
+      if(Math.abs(dx)>hw)continue;occ[idx]=1;
+      if(rel<.06){BM.add(tr.star?rgba([255,215,110],(.7+.3*Math.sin(t*3))*f):rgba([220,235,255],.7*f),tr.star?'*':'^',x,y);break}
+      const edge=Math.abs(dx)>hw-cw;
+      if(edge&&q<.45)BM.add(rgba([225,235,255],.65*f),dx<0?'/':'\\',x,y);
+      else if(hash(idx+3)<.07)BM.add(rgba([255,200,110],(.45+.55*(.5+.5*Math.sin(t*2.2+idx)))*f),'o',x,y);
+      else BM.add(rgba([30,95,55],(.55+.3*(1-Math.abs(dx)/hw))*f),edge?(dx<0?'/':'\\'):h<.5?'#':'*',x,y);
+      break;
+    }
+  }}
+}
+function drawMoon(t){
+  const f=seg(t,1,4.5);if(f<=0)return;
+  const mr=Math.max(14,Math.min(W,H)*.045),[mx,my]=moon,ox=mx+mr*.5,oy=my-mr*.25,orr=mr*.92;
+  const g=ctx.createRadialGradient(mx,my,0,mx,my,mr*4);g.addColorStop(0,`rgba(255,240,200,${.1*f})`);g.addColorStop(1,'rgba(255,240,200,0)');
+  ctx.fillStyle=g;ctx.fillRect(mx-mr*4,my-mr*4,mr*8,mr*8);
+  for(let r=Math.max(0,((my-mr)/ch)|0);r<=Math.min(rows-1,((my+mr)/ch)|0);r++)for(let c=Math.max(0,((mx-mr)/cw)|0);c<=Math.min(cols-1,((mx+mr)/cw)|0);c++){
+    const x=(c+.5)*cw,y=(r+.5)*ch,d1=Math.hypot(x-mx,y-my)/mr;if(d1>=1)continue;
+    const d2=Math.hypot(x-ox,y-oy)/orr;if(d2<1)continue;
+    const idx=r*cols+c;let sh=.4+.5*Math.min(1,(d2-1)*3)+.1*(1-d1);if(hash(idx)<.14)sh*=.7;sh=clamp(sh,0,.999);
+    occ[idx]=1;BM.add(rgba([255,236,190],f*(.45+.55*sh)),RAMP[1+((sh*9)|0)],x,y);
   }
 }
 
@@ -148,10 +213,11 @@ function drawFx(t,dt){
   for(const[st,amp]of[[12.6,1],[12.95,.6]]){const k=(t-st)/1.9;if(k<0||k>1)continue;
     const rad=R*(.12+eo(k)*1.25),a=(1-k)**1.6*amp,n=Math.max(12,(2*Math.PI*rad/(cwT*1.8))|0);
     for(let i=0;i<n;i++){const an=i/n*6.283+st;BF.add(rgba([255,214,120],a),Math.random()<.3?'*':'.',cx+Math.cos(an)*rad,cy+Math.sin(an)*rad)}}
-  if(t>12.4&&Math.random()<dt*9)motes.push({x:cx+(Math.random()-.5)*R*.25,y:cy+(Math.random()-.5)*R*.15,vx:(Math.random()-.5)*24,vy:-(18+Math.random()*36),l:0,L:2.5+Math.random()*3,g:pick(".*'+.")});
+  if(t>12.4&&Math.random()<dt*9){const hz=t>16&&Math.random()<.06;
+    motes.push({x:cx+(Math.random()-.5)*R*(hz?.6:.25),y:cy+(Math.random()-.5)*R*.15,vx:(Math.random()-.5)*24,vy:-(18+Math.random()*36)*(hz?.6:1),l:0,L:(2.5+Math.random()*3)*(hz?1.5:1),g:hz?'<3':pick(".*'+."),hz})}
   for(let i=motes.length-1;i>=0;i--){const m=motes[i];m.l+=dt;if(m.l>m.L){motes.splice(i,1);continue}
     m.x+=m.vx*dt+Math.sin(m.l*2+m.L)*.3;m.y+=m.vy*dt;
-    BF.add(rgba([255,210,110],Math.sin(m.l/m.L*Math.PI)*.85),m.g,m.x,m.y)}
+    BF.add(rgba(m.hz?[255,120,140]:[255,210,110],Math.sin(m.l/m.L*Math.PI)*.85),m.g,m.x,m.y)}
   if(t>nextShoot&&!shoot){shoot={x:W*(.35+Math.random()*.65),y:H*Math.random()*.3,vx:-(W*.55+220),vy:H*.22+80,l:0};nextShoot=t+7+Math.random()*9}
   if(shoot){const s=shoot;s.l+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
     const a=Math.sin(Math.min(1,s.l/1.3)*Math.PI);
@@ -174,7 +240,7 @@ function glow(t){
 }
 
 function layoutText(){
-  const L=nar?[['Ich wünsche dir',0,.62],['frohe',1,1],['Weihnachten',1,1]]:[['Ich wünsche dir',0,.6],['frohe Weihnachten',1,1]];
+  const L=nar?[['Ich wünsche dir',0,.78],['frohe',1,1],['Weihnachten',1,1]]:[['Ich wünsche dir',0,.75],['frohe Weihnachten',1,1]];
   const fnt=(k,s)=>k?`700 ${s}px Cinzel, "Times New Roman", serif`:`italic 600 ${s}px "Playfair Display", Georgia, serif`;
   const o=document.createElement('canvas'),ox=o.getContext('2d',{willReadFrequently:true});
   let mw=0,mh=0;for(const[s,k,r]of L){ox.font=fnt(k,100*r);mw=Math.max(mw,ox.measureText(s).width/100);mh+=r*1.12}
@@ -215,9 +281,12 @@ function resize(){
   cv.width=(W*dpr)|0;cv.height=(H*dpr)|0;ctx.setTransform(dpr,0,0,dpr,0,0);
   fs=clamp(Math.min(W,H)/80,6.5,13);cw=fs*.6;ch=fs*1.02;
   cols=Math.ceil(W/cw)+1;rows=Math.ceil(H/ch)+1;
-  const side=W/H>1.9||(H<520&&W>H*1.2);
-  if(side){R=Math.min(H*.36,W*.2);cx=W*.3;cy=H*.47;tb={x:W*.55,y:H*.12,w:W*.42,h:H*.76}}
-  else{R=Math.min(W*.4,H*.27);cx=W/2;cy=H*.38;const top=cy+R*1.2;tb={x:W*.04,y:top,w:W*.92,h:Math.max(40,H-top-Math.max(14,H*.035))}}
+  const side=W/H>1.9||(H<520&&W>H*1.2);hh=H*.06;
+  if(side){R=Math.min(H*.34,W*.2);cx=W*.3;cy=H*.45;tb={x:W*.55,y:H*.14,w:W*.42,h:H*.7};moon=[W*.07,H*.12]}
+  else{R=Math.min(W*.4,H*.26);cx=W/2;cy=H*.37;const top=cy+R*1.2;tb={x:W*.04,y:top,w:W*.92,h:Math.max(40,H-top-hh*1.75-6)};moon=[W*.84,H*.08]}
+  trees=[];for(let i=0,n=Math.max(4,(W/80)|0);i<n;i++){const x=Math.random()*W;if(Math.abs(x-cx)<R*.4)continue;
+    const h=hh*(.8+Math.random()*.9)*(Math.random()<.35?.6:1);trees.push({x,h,w:h*.42,by:groundY(x)+ch*.5})}
+  trees.sort((a,b)=>b.h-a.h);if(trees[0])trees[0].star=true;
   nar=side||W<720;
   const n=cols*rows;onT=new Float32Array(n);seen=new Int32Array(n).fill(-9);occ=new Uint8Array(n);
   fsT=Math.max(4.6,fs*.78);cwT=fsT*.6;chT=fsT*1.02;
@@ -227,10 +296,10 @@ function resize(){
 const t0=performance.now();let last=t0;
 function frame(now){
   const t=reduce?26:(now-t0)/1000,dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;fr++;
-  const idle=reduce?0:eo(seg(t,12.5,16));
+  const idle=reduce?0:eo(seg(t,12.5,16));TF=seg(t,13.4,16.5);
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   occ.fill(0);
-  glow(t);drawFlower(t,idle);drawStem(t);drawStars(t);drawSnow(t,dt);drawFx(t,dt);drawText(t,idle);
+  glow(t);drawFlower(t,idle);drawStem(t,idle);drawLand(t);drawMoon(t);drawStars(t);drawSnow(t,dt);drawFx(t,dt);drawText(t,idle);
   ctx.textAlign='center';ctx.textBaseline='middle';
   BM.flush(`700 ${fs}px ${MONO}`);BF.flush(`700 ${fsT}px ${MONO}`);BT.flush(`700 ${fsT}px ${MONO}`);
   if(!reduce)requestAnimationFrame(frame);
